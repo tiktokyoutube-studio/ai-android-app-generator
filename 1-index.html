@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مُولِّد تطبيقات أندرويد بالذكاء الاصطناعي</title>
+<style>
+  :root{--bg:#0f1220;--card:#171b2e;--line:#2a3050;--txt:#e8ebff;--muted:#9aa3c7;--acc:#6c8cff;--acc2:#3ddc97;--err:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.7}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+  header h1{font-size:1.8rem;margin:0 0 6px}
+  header p{color:var(--muted);margin:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  textarea,input{width:100%;background:#0c0f1c;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+  textarea{min-height:120px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.row{grid-template-columns:1fr}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{background:#0c0f1c;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:.9rem}
+  .chip:hover{color:var(--txt);border-color:var(--acc)}
+  button.primary{background:linear-gradient(135deg,var(--acc),#8a6cff);color:#fff;border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer}
+  button.primary:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
+  button.ghost:hover{border-color:var(--acc)}
+  .status{margin-top:14px;color:var(--muted)}
+  .status.err{color:var(--err)}
+  .status.ok{color:var(--acc2)}
+  .notice{background:#241d0c;border:1px solid #5a4510;color:#ffd58a;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:.95rem}
+  .results{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-top:18px}
+  @media(max-width:800px){.results{grid-template-columns:1fr}}
+  .files{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;max-height:520px;overflow:auto}
+  .file{display:block;width:100%;background:transparent;border:0;color:var(--txt);padding:9px 10px;border-radius:10px;cursor:pointer;font:inherit;font-size:.88rem;direction:ltr;text-align:left;word-break:break-all}
+  .file.active,.file:hover{background:#222846}
+  pre{background:#0a0d18;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;max-height:520px;direction:ltr;text-align:left;font-size:.85rem;line-height:1.5;margin:0}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .steps ol{padding-right:20px;margin:8px 0}
+  .muted{color:var(--muted)}
+  code{direction:ltr}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>مُولِّد تطبيقات أندرويد بالذكاء الاصطناعي</h1>
+    <p>اكتب فكرة التطبيق، وسيُنشئ لك مشروع Android Studio كاملاً (Kotlin + Jetpack Compose) جاهزاً للتحميل — مجاناً وبدون أي مفتاح API.</p>
+  </header>
+
+  <section class="card">
+    <label for="desc">صف التطبيق الذي تريده</label>
+    <textarea id="desc" placeholder="مثال: تطبيق ملاحظات بسيط، أضيف فيه ملاحظة وأحذفها، وتظهر الملاحظات في قائمة."></textarea>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <div>
+        <label for="name">اسم التطبيق</label>
+        <input id="name" placeholder="مثال: ملاحظاتي" maxlength="40">
+      </div>
+      <div>
+        <label for="pkg">اسم الحزمة (اختياري)</label>
+        <input id="pkg" placeholder="com.example.notes" dir="ltr" maxlength="80">
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="primary" id="go" type="button">أنشئ المشروع</button>
+      <span class="muted">قد يستغرق من 20 إلى 90 ثانية</span>
+    </div>
+    <div class="status hidden" id="status"></div>
+    <div class="notice hidden" id="notice"></div>
+  </section>
+
+  <section id="out" class="hidden">
+    <div class="card steps">
+      <div class="toolbar">
+        <strong>المشروع جاهز ✅</strong>
+        <button class="primary" id="dl" type="button">تحميل المشروع (ZIP)</button>
+      </div>
+      <ol>
+        <li>نزّل ملف ZIP وفكّ ضغطه.</li>
+        <li>افتح Android Studio ← File ← Open واختر مجلد المشروع.</li>
+        <li>انتظر حتى ينتهي Gradle Sync. إذا طلب Android Studio إنشاء Gradle Wrapper فوافق.</li>
+        <li>لبناء ملف APK: Build ← Build Bundle(s) / APK(s) ← Build APK(s).</li>
+      </ol>
+    </div>
+    <div class="results">
+      <div class="files" id="fileList"></div>
+      <div>
+        <div class="toolbar"><code id="curName"></code><button class="ghost" id="copy" type="button">نسخ الملف</button></div>
+        <pre id="code"></pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const EXAMPLES = [
+  {name:'ملاحظاتي', desc:'تطبيق ملاحظات بسيط: أضيف ملاحظة جديدة، وأحذفها، وتظهر الملاحظات في قائمة.'},
+  {name:'حاسبة BMI', desc:'حاسبة مؤشر كتلة الجسم: أدخل الوزن والطول، ويظهر المؤشر وتصنيفه بالعربية.'},
+  {name:'مؤقت بومودورو', desc:'مؤقت تركيز بومودورو: 25 دقيقة عمل ثم 5 دقائق راحة، مع زر بدء وإيقاف وإعادة ضبط.'},
+  {name:'قائمة المهام', desc:'قائمة مهام: إضافة مهمة، وتعليمها كمنجزة، وحذفها، مع عداد للمهام المتبقية.'}
+];
+
+/* ---------- helpers ---------- */
+function slugify(s){
+  let x = (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!x) x = 'app';
+  if(/^[0-9]/.test(x)) x = 'app' + x;
+  return x.slice(0,30);
+}
+function normalizePkg(raw){
+  const p = (raw || '').trim().toLowerCase();
+  if(!p) return null;
+  const parts = p.split('.').map(s => s.replace(/[^a-z0-9_]/g,'')).filter(Boolean)
+    .map(s => /^[0-9]/.test(s) ? 'a' + s : s);
+  if(parts.length < 2) return null;
+  return parts.join('.');
+}
+const xmlEsc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+const ktEsc = s => s.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\$/g,'\\$').replace(/\r?\n/g,' ');
+
+function setStatus(msg, cls){
+  const s = $('status');
+  s.textContent = msg || '';
+  s.className = msg ? 'status ' + (cls || '') : 'status hidden';
+}
+function setNotice(msg){
+  const n = $('notice');
+  if(msg){ n.textContent = msg; n.classList.remove('hidden'); }
+  else { n.textContent = ''; n.classList.add('hidden'); }
+}
+
+/* ---------- Android project boilerplate (deterministic) ---------- */
+function buildBoilerplate(appName, pkg, slug){
+  const label = xmlEsc(appName);
+  const readme = [
+    '# ' + appName,
+    '',
+    'مشروع Android (Kotlin + Jetpack Compose) مُنشأ تلقائياً.',
+    '',
+    '## التشغيل',
+    '1. افتح المجلد في Android Studio (File > Open).',
+    '2. انتظر Gradle Sync.',
+    '3. شغّل التطبيق على محاكٍ أو هاتف، أو ابنِ APK من Build > Build APK(s).',
+    '',
+    'Package: ' + pkg,
+    'minSdk 24 / targetSdk 35',
+    ''
+  ].join('\n');
+
+  return [
+    {path:'settings.gradle.kts', content:
+`pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "${slug}"
+include(":app")
+`},
+    {path:'build.gradle.kts', content:
+`plugins {
+    id("com.android.application") version "8.6.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+}
+`},
+    {path:'gradle.properties', content:
+`org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+kotlin.code.style=official
+`},
+    {path:'app/build.gradle.kts', content:
+`plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "${pkg}"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "${pkg}"
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+}
+`},
+    {path:'app/src/main/AndroidManifest.xml', content:
+`<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@android:drawable/sym_def_app_icon"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
+`},
+    {path:'app/src/main/res/values/strings.xml', content:
+`<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${label}</string>
+</resources>
+`},
+    {path:'README.md', content: readme}
+  ];
+}
+
+/* ---------- fallback MainActivity (used only if AI fails) ---------- */
+function templateMain(appName, desc, pkg){
+  return [
+    'package ' + pkg,
+    '',
+    'import android.os.Bundle',
+    'import androidx.activity.ComponentActivity',
+    'import androidx.activity.compose.setContent',
+    'import androidx.compose.foundation.layout.*',
+    'import androidx.compose.material3.*',
+    'import androidx.compose.runtime.*',
+    'import androidx.compose.ui.Alignment',
+    'import androidx.compose.ui.Modifier',
+    'import androidx.compose.ui.unit.dp',
+    '',
+    'class MainActivity : ComponentActivity() {',
+    '    override fun onCreate(savedInstanceState: Bundle?) {',
+    '        super.onCreate(savedInstanceState)',
+    '        setContent {',
+    '            MaterialTheme {',
+    '                Surface(modifier = Modifier.fillMaxSize()) {',
+    '                    var count by remember { mutableIntStateOf(0) }',
+    '                    Column(',
+    '                        modifier = Modifier.fillMaxSize().padding(24.dp),',
+    '                        verticalArrangement = Arrangement.Center,',
+    '                        horizontalAlignment = Alignment.CenterHorizontally',
+    '                    ) {',
+    '                        Text(text = "' + ktEsc(appName) + '", style = MaterialTheme.typography.headlineMedium)',
+    '                        Spacer(Modifier.height(12.dp))',
+    '                        Text(text = "' + ktEsc(desc) + '", style = MaterialTheme.typography.bodyLarge)',
+    '                        Spacer(Modifier.height(24.dp))',
+    '                        Text(text = "Count: $count", style = MaterialTheme.typography.titleLarge)',
+    '                        Spacer(Modifier.height(12.dp))',
+    '                        Button(onClick = { count++ }) { Text("+1") }',
+    '                    }',
+    '                }',
+    '            }',
+    '        }',
+    '    }',
+    '}',
+    ''
+  ].join('\n');
+}
+
+/* ---------- AI call (no API key: Pollinations keyless endpoint) ---------- */
+function systemPrompt(pkg){
+  return `You are an expert Android developer. Write a complete, compilable Android app in Kotlin using Jetpack Compose (Material 3).
+The Gradle project, manifest and resources are generated automatically, so you ONLY write Kotlin source files.
+
+OUTPUT FORMAT (strict). Output nothing except file blocks in exactly this format:
+=== FILE: MainActivity.kt ===
+<complete Kotlin source code>
+=== END FILE ===
+
+Rules:
+- Every file must start with: package ${pkg}
+- MainActivity.kt must contain: class MainActivity : ComponentActivity() and call setContent { ... } inside onCreate.
+- You may add more .kt files in the same package (for example data models or screens). Each one is its own file block with a simple name like Models.kt.
+- Allowed imports only: Kotlin/Java standard library, android.*, androidx.activity.*, androidx.compose.* (foundation, material3, runtime, ui, ui.unit, ui.text, ui.graphics). Do NOT use material-icons (use text or emoji instead). Do NOT use other libraries (no Room, Retrofit, Gson, etc.). Keep data in memory with remember / rememberSaveable.
+- No network access. Do not output Gradle files, XML files, markdown, or code fences.
+- UI text must be in the same language as the app description. If the description is in Arabic, wrap the root content in CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl).
+- Make the app fully functional with a clean Material 3 design (Scaffold, TopAppBar, Card, Button, OutlinedTextField where needed).
+- The code must compile without errors.`;
+}
+
+async function callAI(system, user){
+  const models = ['gpt-oss-20b', 'openai-fast'];
+  let lastErr = new Error('no response');
+  for(const model of models){
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 150000);
+    try{
+      const res = await fetch('https://text.pollinations.ai/openai/chat/completions', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          model,
+          messages: [{role:'system', content: system}, {role:'user', content: user}],
+          temperature: 0.2
+        }),
+        signal: ctrl.signal
+      });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if(!text || !text.trim()) throw new Error('empty reply');
+      return text;
+    }catch(e){
+      lastErr = e;
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr;
+}
+
+/* ---------- parse "=== FILE: x ===" blocks ---------- */
+function parseFiles(text){
+  const out = [];
+  let cur = null;
+  for(const line of text.split(/\r?\n/)){
+    const start = line.match(/^\s*=+\s*FILE:\s*(.+?)\s*=+\s*$/i);
+    if(start){
+      if(cur) out.push(cur);
+      cur = {path: start[1].trim(), lines: []};
+      continue;
+    }
+    if(/^\s*=+\s*END FILE\s*=+\s*$/i.test(line)){
+      if(cur){ out.push(cur); cur = null; }
+      continue;
+    }
+    if(cur) cur.lines.push(line);
+  }
+  if(cur) out.push(cur);
+  return out
+    .map(f => ({
+      base: f.path.split('/').pop().trim(),
+      content: f.lines.filter(l => !/^\s*```/.test(l)).join('\n').trim() + '\n'
+    }))
+    .filter(f => f.content.trim().length > 10);
+}
+function fixPackage(content, pkg){
+  if(/^\s*package\s/m.test(content)) return content.replace(/^\s*package\s+[A-Za-z0-9_.]+/m, 'package ' + pkg);
+  return 'package ' + pkg + '\n\n' + content;
+}
+
+/* ---------- ZIP writer (store method, no compression, no libraries) ---------- */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for(let n = 0; n < 256; n++){
+    let c = n;
+    for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf){
+  let crc = 0xFFFFFFFF;
+  for(let i = 0; i < buf.length; i++) crc = CRC_TABLE[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function dosDateTime(d){
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  return {time, date};
+}
+function makeZip(entries){ // entries: [{name: string, data: Uint8Array}]
+  const enc = new TextEncoder();
+  const {time, date} = dosDateTime(new Date());
+  const parts = [], centrals = [];
+  let offset = 0;
+  for(const e of entries){
+    const nameBytes = enc.encode(e.name);
+    const data = e.data;
+    const crc = crc32(data);
+
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, time, true);
+    lv.setUint16(12, date, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+    parts.push(lh, data);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, time, true);
+    cv.setUint16(14, date, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centrals.push(ch);
+
+    offset += lh.length + data.length;
+  }
+  const centralSize = centrals.reduce((s, c) => s + c.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  return new Blob([...parts, ...centrals, end], {type: 'application/zip'});
+}
+
+/* ---------- UI flow ---------- */
+let project = null;
+let currentIndex = 0;
+
+async function generate(){
+  const desc = $('desc').value.trim();
+  const appName = $('name').value.trim() || 'MyApp';
+  if(!desc){ setStatus('اكتب وصفاً للتطبيق أولاً.', 'err'); return; }
+
+  const btn = $('go');
+  btn.disabled = true;
+  setNotice('');
+
+  let pkg = normalizePkg($('pkg').value);
+  if(!pkg){
+    pkg = 'com.example.' + slugify(appName);
+    if($('pkg').value.trim()) setNotice('اسم الحزمة غير صالح، فاستُخدم اسم افتراضي: ' + pkg);
+  }
+  const pkgPath = pkg.split('.').join('/');
+  const slug = slugify(appName);
+  const files = buildBoilerplate(appName, pkg, slug);
+  let source = 'ai';
+
+  setStatus('جارٍ توليد الكود بالذكاء الاصطناعي المجاني... قد يستغرق ذلك حتى دقيقة.');
+  try{
+    const raw = await callAI(systemPrompt(pkg),
+      `App name: ${appName}\nPackage: ${pkg}\nApp description (from the user):\n${desc}`);
+    const parsed = parseFiles(raw).filter(f => /^[A-Za-z0-9_]+\.kt$/.test(f.base));
+    const main = parsed.find(f => f.base === 'MainActivity.kt');
+    if(!main || !/class\s+MainActivity\b/.test(main.content)) throw new Error('reply has no valid MainActivity.kt');
+    for(const f of parsed){
+      files.push({path: `app/src/main/java/${pkgPath}/${f.base}`, content: fixPackage(f.content, pkg)});
+    }
+  }catch(e){
+    console.warn(e);
+    source = 'template';
+    files.push({path: `app/src/main/java/${pkgPath}/MainActivity.kt`, content: templateMain(appName, desc, pkg)});
+    setNotice('تعذّر الحصول على رد من خدمة الذكاء الاصطناعي المجانية الآن (' + e.message + '). تم إنشاء قالب أساسي بدلاً منه. جرّب مرة أخرى بعد دقيقة.');
+  }finally{
+    btn.disabled = false;
+  }
+
+  project = {appName, slug, pkg, files, source};
+  render();
+  setStatus(source === 'ai' ? 'تم توليد المشروع ✅' : 'تم إنشاء القالب الأساسي', source === 'ai' ? 'ok' : '');
+}
+
+function render(){
+  $('out').classList.remove('hidden');
+  const list = $('fileList');
+  list.innerHTML = '';
+  let mainIdx = 0;
+  project.files.forEach((f, i) => {
+    if(f.path.endsWith('MainActivity.kt')) mainIdx = i;
+    const b = document.createElement('button');
+    b.className = 'file';
+    b.type = 'button';
+    b.textContent = f.path;
+    b.onclick = () => show(i);
+    list.appendChild(b);
+  });
+  show(mainIdx);
+}
+function show(i){
+  currentIndex = i;
+  const f = project.files[i];
+  document.querySelectorAll('.file').forEach((el, j) => el.classList.toggle('active', j === i));
+  $('curName').textContent = f.path;
+  $('code').textContent = f.content;
+}
+
+function downloadZip(){
+  if(!project) return;
+  const enc = new TextEncoder();
+  const entries = project.files.map(f => ({name: project.slug + '/' + f.path, data: enc.encode(f.content)}));
+  const blob = makeZip(entries);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = project.slug + '.zip';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+async function copyCurrent(){
+  try{
+    await navigator.clipboard.writeText($('code').textContent);
+    setStatus('تم نسخ الملف ✅', 'ok');
+  }catch(e){
+    setStatus('تعذّر النسخ تلقائياً، انسخ النص يدوياً.', 'err');
+  }
+}
+
+function init(){
+  const chips = $('chips');
+  EXAMPLES.forEach(ex => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.textContent = ex.name;
+    b.onclick = () => { $('name').value = ex.name; $('desc').value = ex.desc; };
+    chips.appendChild(b);
+  });
+  $('go').onclick = generate;
+  $('dl').onclick = downloadZip;
+  $('copy').onclick = copyCurrent;
+}
+
+if(typeof document !== 'undefined' && document.getElementById('go')) init();
+</script>
+</body>
+</html>
